@@ -107,7 +107,7 @@ export const AdminTopbar = ({
 
         if (!response.ok) {
           if (response.status === 401 && active) {
-            router.replace("/login");
+            router.replace("/admin/login");
           }
           return;
         }
@@ -163,7 +163,7 @@ export const AdminTopbar = ({
 
         if (!response.ok) {
           if (response.status === 401) {
-            router.replace("/login");
+            router.replace("/admin/login");
             return;
           }
 
@@ -268,7 +268,7 @@ export const AdminTopbar = ({
 
       setUser(null);
 
-      router.replace("/login");
+      router.replace("/admin/login");
       router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
