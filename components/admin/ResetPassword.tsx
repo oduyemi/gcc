@@ -48,7 +48,7 @@ export const ResetPasswordForm = () => {
     }
 
     if (password.length < 8) {
-      setError("Your password must contain at least 8 characters.");
+      setError("Your password must contain at least 12 characters.");
       return;
     }
 
@@ -287,7 +287,7 @@ export const ResetPasswordForm = () => {
                 </p>
 
                 <p className="mt-1 text-xs text-slate-500">
-                  Use at least 8 characters. Choose a password that you
+                  Use at least 12 characters. Choose a password that you
                   haven&apos;t used elsewhere.
                 </p>
               </motion.div>

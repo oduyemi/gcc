@@ -204,7 +204,7 @@ export const CreateAdminDialog = ({
                 required
                 value={form.password}
                 onChange={(e) => updateField("password", e.target.value)}
-                placeholder="Minimum 8 characters"
+                placeholder="Minimum 12 characters"
                 disabled={loading}
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 pr-12 text-white outline-none transition placeholder:text-slate-500 focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
               />

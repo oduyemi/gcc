@@ -441,7 +441,7 @@ export default function ProfileSettings() {
     if (newPassword.length < 8) {
       setPasswordFeedback({
         type: "error",
-        message: "Your new password must contain at least 8 characters.",
+        message: "Your new password must contain at least 12 characters.",
       });
       return;
     }
@@ -894,7 +894,7 @@ export default function ProfileSettings() {
           <div className="flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
 
             <p className="text-xs text-slate-500">
-              Use at least 8 characters. Avoid reusing an old password.
+              Use at least 12 characters. Avoid reusing an old password.
             </p>
 
             <button
