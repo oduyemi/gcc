@@ -1,13 +1,31 @@
+
 "use client";
+
 import { motion } from "framer-motion";
-import { Users, CalendarDays, Bell, FileText, Images } from "lucide-react";
+import {
+  Users,
+  CalendarDays,
+  Bell,
+  FileText,
+  Images,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
 import { AdminCard } from "@/components/admin/Cards";
 import { StatCard } from "@/components/admin/StatsCard";
 import { Meeting } from "@/types/meeting";
-import { useEffect, useState } from "react";
 import { UpcomingMeetingsCard } from "@/components/admin/Meetings/Upcoming";
 import { AdminQuickActions } from "@/components/admin/administrators/QuickActions";
-import Link from"next/link";
+
+interface AdminUser {
+  _id: string;
+  fname: string;
+  lname: string;
+  email: string;
+  role: string;
+}
 
 interface NewMember {
   _id: string;
@@ -27,61 +45,110 @@ const notifications = [
 ];
 
 export default function DashboardPage() {
+  const router = useRouter();
+
+  const [user, setUser] = useState<AdminUser | null>(null);
+  const [userLoading, setUserLoading] = useState(true);
+
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [membersLoading, setMembersLoading] = useState(true);
+
   const [weeklyMeetings, setWeeklyMeetings] = useState<Meeting[]>([]);
   const [upcomingMeetings, setUpcomingMeetings] = useState<Meeting[]>([]);
   const [blogCount, setBlogCount] = useState(0);
-  const[galleryCount, setGalleryCount] = useState(0);
+  const [galleryCount, setGalleryCount] = useState(0);
   const [recentMembers, setRecentMembers] = useState<NewMember[]>([]);
-  const [notificationsLoading] = useState(false);
 
-  const fetchDashboardData = async () => {
+  const fetchCurrentUser = useCallback(async () => {
+    try {
+      setUserLoading(true);
+
+      const res = await fetch("/api/auth/me", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        router.replace("/admin/login");
+        return;
+      }
+
+      const json = await res.json();
+
+      if (!res.ok || !json.user) {
+        throw new Error(json.error || "Unable to load administrator profile.");
+      }
+
+      setUser(json.user);
+    } catch (error) {
+      console.error("CURRENT USER ERROR:", error);
+    } finally {
+      setUserLoading(false);
+    }
+  }, [router]);
+
+  const fetchDashboardData = useCallback(async () => {
     try {
       setDashboardLoading(true);
+
       const [
         weeklyRes,
         upcomingRes,
         blogCountRes,
         galleryCountRes,
       ] = await Promise.all([
-        fetch("/api/meetings/weekly"),
-        fetch("/api/meetings/upcoming"),
-        fetch("/api/blog/count"),
-        fetch("/api/gallery/count")
+        fetch("/api/meetings/weekly", { credentials: "include" }),
+        fetch("/api/meetings/upcoming", { credentials: "include" }),
+        fetch("/api/blog/count", { credentials: "include" }),
+        fetch("/api/gallery/count", { credentials: "include" }),
       ]);
-  
+
       const [
         weeklyJson,
         upcomingJson,
         blogsJson,
-        galleryJson
+        galleryJson,
       ] = await Promise.all([
         weeklyRes.json(),
         upcomingRes.json(),
         blogCountRes.json(),
-        galleryCountRes.json()
+        galleryCountRes.json(),
       ]);
-  
-      setWeeklyMeetings(weeklyJson.data || []);
-      setUpcomingMeetings(upcomingJson.data || []);
-      // setBlogCount(Array.isArray(blogsJson) ? blogsJson.length : 0);
-      setBlogCount(blogsJson.count ?? 0);
-      setGalleryCount(galleryJson.count ?? 0);
+
+      setWeeklyMeetings(
+        weeklyRes.ok ? weeklyJson.data || [] : []
+      );
+
+      setUpcomingMeetings(
+        upcomingRes.ok ? upcomingJson.data || [] : []
+      );
+
+      setBlogCount(
+        blogCountRes.ok ? blogsJson.count ?? 0 : 0
+      );
+
+      setGalleryCount(
+        galleryCountRes.ok ? galleryJson.count ?? 0 : 0
+      );
     } catch (error) {
-      console.error(error);
+      console.error("DASHBOARD DATA ERROR:", error);
     } finally {
       setDashboardLoading(false);
     }
-  };
+  }, []);
 
-
-  const fetchRecentMembers = async () => {
+  const fetchRecentMembers = useCallback(async () => {
     try {
       setMembersLoading(true);
-      const res = await fetch("/api/new-to-church");
+
+      const res = await fetch("/api/new-to-church", {
+        credentials: "include",
+      });
+
       const json = await res.json();
-      if (json.success) {
+
+      if (res.ok && json.success && Array.isArray(json.data)) {
         const latestMembers = [...json.data]
           .sort(
             (a: NewMember, b: NewMember) =>
@@ -89,20 +156,21 @@ export default function DashboardPage() {
               new Date(a.createdAt).getTime()
           )
           .slice(0, 5);
-    
+
         setRecentMembers(latestMembers);
       }
     } catch (error) {
-      console.error(error);
+      console.error("RECENT MEMBERS ERROR:", error);
     } finally {
       setMembersLoading(false);
     }
+  }, []);
 
   useEffect(() => {
+    fetchCurrentUser();
     fetchDashboardData();
     fetchRecentMembers();
-  }, []);
-}
+  }, [fetchCurrentUser, fetchDashboardData, fetchRecentMembers]);
 
   const dashboardStats = [
     {
@@ -128,13 +196,12 @@ export default function DashboardPage() {
       value: dashboardLoading ? "..." : galleryCount,
       icon: Images,
       tone: "amber",
-    }
+    },
   ];
 
   return (
     <div className="space-y-8">
       {/* Hero Section */}
-
       <motion.section
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
@@ -152,28 +219,33 @@ export default function DashboardPage() {
                 </p>
 
                 <h1 className="mt-2 text-4xl font-bold tracking-tight">
-                  Welcome back, Pastor
+                  Welcome back
+                  {userLoading
+                    ? "..."
+                    : user
+                      ? `, ${user.fname}`
+                      : ""}
                 </h1>
 
                 <p className="mt-3 max-w-2xl text-gray-200">
-                  Here's a snapshot of ministry activities, membership growth,
-                  events, and church engagement.
+                  Here's a snapshot of ministry activities, membership
+                  growth, events, and church engagement.
                 </p>
               </div>
 
-              <div className="flex gap-3">
-              <Link
-                href="/admin/events"
-                className="rounded-2xl bg-primary px-5 py-3 font-medium text-white shadow-lg transition hover:opacity-90"
-              >
-                Create Event
-              </Link>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/admin/events"
+                  className="rounded-2xl bg-primary px-5 py-3 font-medium text-white shadow-lg transition hover:opacity-90"
+                >
+                  Create Event
+                </Link>
 
-                <Link 
+                <Link
                   href="/admin/profile"
                   className="glass rounded-2xl px-5 py-3 font-medium transition hover:bg-white/10"
                 >
-                    Admin Profile
+                  Admin Profile
                 </Link>
               </div>
             </div>
@@ -182,7 +254,6 @@ export default function DashboardPage() {
       </motion.section>
 
       {/* KPI Stats */}
-
       <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {dashboardStats.map((stat) => (
           <StatCard
@@ -190,25 +261,23 @@ export default function DashboardPage() {
             title={stat.title}
             value={stat.value}
             icon={stat.icon}
-            tone={stat.tone as
-              | "blue"
-              | "green"
-              | "purple"
-              | "amber"
-              | "rose"}
+            tone={
+              stat.tone as
+                | "blue"
+                | "green"
+                | "purple"
+                | "amber"
+                | "rose"
+            }
           />
         ))}
       </section>
 
       {/* Main Grid */}
-
       <section className="grid gap-6 xl:grid-cols-3">
-        {/* Upcoming Events */}
-
         <AdminCard className="xl:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold">Upcoming Events</h2>
-
             <CalendarDays
               className="text-primary"
               aria-label="Upcoming Events"
@@ -216,32 +285,27 @@ export default function DashboardPage() {
           </div>
 
           {dashboardLoading ? (
-          <div className="space-y-3 mt-6">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-20 animate-pulse rounded-2xl bg-white/5"
-              />
-            ))}
-          </div>
-        ) : (
-          <UpcomingMeetingsCard meetings={upcomingMeetings} />
-        )}
+            <div className="mt-6 space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-20 animate-pulse rounded-2xl bg-white/5"
+                />
+              ))}
+            </div>
+          ) : (
+            <UpcomingMeetingsCard meetings={upcomingMeetings} />
+          )}
         </AdminCard>
 
-        {/* Quick Actions */}
         <AdminQuickActions />
       </section>
 
       {/* Secondary Grid */}
-
       <section className="grid gap-6 lg:grid-cols-2">
-        {/* Recent Members */}
-
         <AdminCard>
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold">Recent New Members</h2>
-
             <Users
               className="text-primary"
               aria-label="Recent Members"
@@ -250,38 +314,20 @@ export default function DashboardPage() {
 
           <div className="mt-6 space-y-4">
             {membersLoading ? (
-              <>
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-14 animate-pulse rounded-xl bg-white/5"
-                  />
-                ))}
-              </>
+              Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-14 animate-pulse rounded-xl bg-white/5"
+                />
+              ))
             ) : recentMembers.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No recent members.
               </p>
             ) : (
               recentMembers.map((member) => (
-                <div
-                  key={member._id}
-                  className="flex items-center gap-3"
-                >
-                  <div
-                    className="
-                      flex
-                      h-10
-                      w-10
-                      items-center
-                      justify-center
-                      rounded-xl
-                      bg-primary
-                      text-sm
-                      font-bold
-                      text-white
-                    "
-                  >
+                <div key={member._id} className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white">
                     {member.fullname.charAt(0).toUpperCase()}
                   </div>
 
@@ -304,12 +350,9 @@ export default function DashboardPage() {
           </div>
         </AdminCard>
 
-        {/* Notifications */}
-
         <AdminCard>
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold">Notifications</h2>
-
             <Bell
               className="text-primary"
               aria-label="Notifications"
@@ -317,25 +360,14 @@ export default function DashboardPage() {
           </div>
 
           <div className="mt-6 space-y-4">
-            {notificationsLoading ? (
-              <>
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-16 animate-pulse rounded-2xl bg-white/5"
-                  />
-                ))}
-              </>
-            ) : (
-                notifications.map((item) => (
-                  <div
-                    key={item}
-                    className="rounded-2xl bg-white/30 p-4"
-                  >
-                    <p>{item}</p>
-                  </div>
-                ))
-            )}
+            {notifications.map((item) => (
+              <div
+                key={item}
+                className="rounded-2xl bg-white/30 p-4"
+              >
+                <p>{item}</p>
+              </div>
+            ))}
           </div>
         </AdminCard>
       </section>

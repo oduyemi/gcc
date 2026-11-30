@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { getGalleryImages } from "@/lib/cloudinary";
 
+
 export async function GET() {
   try {
-    const images =
-      await getGalleryImages();
-
+    const images = await getGalleryImages();
     return NextResponse.json(
       images
     );

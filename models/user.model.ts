@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document, Types, models } from "mongoose";
 
+
 export interface IUser extends Document {
   _id: Types.ObjectId;
   fname: string;
@@ -8,12 +9,15 @@ export interface IUser extends Document {
   password: string;
   role: "user" | "admin";
   image?: string;
+  imagePublicId?: string | null;
   firstLogin: boolean;
   lastLogin?: Date;
   createdAt: Date;
   updatedAt: Date;
   isDeleted: boolean;
   deletedAt: Date;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
 }
 
 const userSchema = new Schema<IUser>(
@@ -44,6 +48,10 @@ const userSchema = new Schema<IUser>(
       type: String,
       default: null,
     },
+    imagePublicId: {
+      type: String,
+      default: null,
+    },
     firstLogin: {
       type: Boolean,
       default: true,
@@ -60,6 +68,16 @@ const userSchema = new Schema<IUser>(
     deletedAt: {
       type: Date,
       default: null,
+    },
+    passwordResetTokenHash: {
+      type: String,
+      default: undefined,
+      select: false,
+    },
+    passwordResetExpiresAt: {
+      type: Date,
+      default: undefined,
+      select: false,
     },
   },
   { timestamps: true }

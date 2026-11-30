@@ -2,22 +2,19 @@
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Eye } from "lucide-react";
-import {
-  GalleryImage,
-} from "@/types/gallery";
+import { GalleryImage } from "@/types/gallery";
+
 
 type Props = {
   images: GalleryImage[];
-
   onImageClick: (
     image: GalleryImage
   ) => void;
 };
 
-export function GalleryGrid({
-  images,
-  onImageClick,
-}: Props) {
+
+
+export function GalleryGrid({images, onImageClick}: Props) {
   return (
     <section className="px-4 pb-24 md:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">

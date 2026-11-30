@@ -126,11 +126,11 @@ const navigation = [
         icon: MessageCircleHeart,
         href: "/admin/forms/counselling",
       },
-      {
-        label: "Partnership",
-        icon: Handshake,
-        href: "/admin/forms/partnership",
-      },
+      // {
+      //   label: "Partnership",
+      //   icon: Handshake,
+      //   href: "/admin/forms/partnership",
+      // },
     ],
   },
 
@@ -138,9 +138,9 @@ const navigation = [
     title: "System",
     items: [
       {
-        label: "Settings",
+        label: "Profile Settings",
         icon: Settings,
-        href: "/admin/settings",
+        href: "/admin/profile",
       },
     ],
   },

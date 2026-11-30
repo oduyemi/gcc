@@ -3,13 +3,13 @@ export const GALLERY_FOLDERS = {
       "gcc/gallery/churchlife",
   
     "local-missions":
-      "gcc/gallery/localmissions",
+      "gcc/gallery/community",
   
     "international-missions":
-      "gcc/gallery/internationalmissions",
+      "gcc/gallery/missions",
   
     "youth":
-      "gcc/gallery/youthnkids",
+      "gcc/gallery/youth",
   } as const;
   
   export type GalleryCategory =

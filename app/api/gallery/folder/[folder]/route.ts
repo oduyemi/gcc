@@ -1,19 +1,12 @@
 import { NextResponse } from "next/server";
-
-import {
-  getFolderContents,
-} from "@/lib/cloudinary";
+import { getFolderContents } from "@/lib/cloudinary";
 
 export async function GET(
   request: Request
 ) {
   try {
-    const { searchParams } =
-      new URL(request.url);
-
-    const path =
-      searchParams.get("path");
-
+    const { searchParams } = new URL(request.url);
+    const path = searchParams.get("path");
     if (!path) {
       return NextResponse.json(
         {

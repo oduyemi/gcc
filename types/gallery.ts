@@ -1,3 +1,6 @@
+
+export const GALLERY_ROOT = "gcc/gallery";
+
 export const GALLERY_SECTIONS = {
   churchlife: {
     label: "Church Life",
@@ -23,8 +26,8 @@ export const GALLERY_SECTIONS = {
     label: "Community Programs",
     subfolders: [
       "education",
-      "newton community welfare 2024",
-      "newton community welfare",
+      "newton_community_welfare_2024",
+      "newton_community_welfare",
       "outreach",
     ],
   },
@@ -44,10 +47,14 @@ export type GallerySection =
 
 export type GalleryImage = {
   id: string;
+  publicId: string;
   name: string;
   url: string;
   format: string;
   createdAt: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
 };
 
 export type GallerySubfolder = {
@@ -55,3 +62,11 @@ export type GallerySubfolder = {
   path: string;
   count: number;
 };
+
+export interface GalleryApiResponse {
+  success: boolean;
+  message?: string;
+  images?: GalleryImage[];
+  folders?: GallerySubfolder[];
+  nextCursor?: string | null;
+}

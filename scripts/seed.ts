@@ -2,8 +2,8 @@ import dotenv from "dotenv";
 
 dotenv.config({ path: ".env.local" });
 
-import { dbConnect } from "./utils/db";
-import Meeting from "./models/meeting.model";
+import { dbConnect } from "../utils/db";
+import Meeting from "../models/meeting.model";
 
 
 const meetings = [
