@@ -9,6 +9,7 @@ import {
   CalendarDays,
   FileText,
   Images,
+  Users,
   ShieldCheck,
   Mail,
   Heart,
@@ -86,6 +87,11 @@ const navigation = [
   {
     title: "Forms",
     items: [
+      {
+        label: "Follow Up / First Timers",
+        icon: Users,
+        href: "/admin/forms/follow-up",
+      },
       {
         label: "Contact Entries",
         icon: Mail,
