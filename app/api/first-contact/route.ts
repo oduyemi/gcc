@@ -1,6 +1,9 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { dbConnect } from "@/utils/db";
-import FirstTimer from "@/models/firstTimer.model";
+import FirstTimer, {
+  type FirstTimerSource,
+} from "@/models/firstTimer.model";
 import { sendFollowUpMailNotification } from "@/helper/sendFollowUpMailNotification";
 
 const VALID_SOURCES = [
@@ -13,7 +16,11 @@ const VALID_SOURCES = [
   "Church Outreach",
   "Walk-in",
   "Other",
-] as const;
+] as const satisfies readonly FirstTimerSource[];
+
+function isValidSource(value: string): value is FirstTimerSource {
+  return VALID_SOURCES.some((source) => source === value);
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,36 +33,52 @@ export async function POST(request: NextRequest) {
     const postcode = String(body.postCode ?? "").trim();
     const phone = String(body.mobileNumber ?? "").trim();
     const email = String(body.email ?? "").trim().toLowerCase();
-    const source = String(body.howDidYouHear ?? "").trim();
+    const sourceInput = String(body.howDidYouHear ?? "").trim();
 
     const invitationStatus = String(body.wasInvited ?? "").toLowerCase();
     const isInvited = invitationStatus === "yes";
     const invitee = String(body.invitedBy ?? "").trim();
 
-    if (!fullname || !address || !postcode || !phone || !email || !source) {
+    if (
+      !fullname ||
+      !address ||
+      !postcode ||
+      !phone ||
+      !email ||
+      !sourceInput
+    ) {
       return NextResponse.json(
-        { message: "Please provide all required fields." },
+        { success: false, message: "Please provide all required fields." },
         { status: 400 }
       );
     }
 
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       return NextResponse.json(
-        { message: "Please provide a valid email address." },
+        {
+          success: false,
+          message: "Please provide a valid email address.",
+        },
         { status: 400 }
       );
     }
 
-    if (!VALID_SOURCES.includes(source as (typeof VALID_SOURCES)[number])) {
+    if (!isValidSource(sourceInput)) {
       return NextResponse.json(
-        { message: "Invalid referral source." },
+        { success: false, message: "Invalid referral source." },
         { status: 400 }
       );
     }
+
+    // TypeScript now knows source is FirstTimerSource.
+    const source: FirstTimerSource = sourceInput;
 
     if (!["yes", "no"].includes(invitationStatus)) {
       return NextResponse.json(
-        { message: "Please specify whether you were invited." },
+        {
+          success: false,
+          message: "Please specify whether you were invited.",
+        },
         { status: 400 }
       );
     }
@@ -63,6 +86,7 @@ export async function POST(request: NextRequest) {
     if (isInvited && !invitee) {
       return NextResponse.json(
         {
+          success: false,
           message: "Please provide the name of the person who invited you.",
         },
         { status: 400 }
@@ -73,7 +97,10 @@ export async function POST(request: NextRequest) {
 
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return NextResponse.json(
-        { message: "Please provide a valid first-contact date." },
+        {
+          success: false,
+          message: "Please provide a valid first-contact date.",
+        },
         { status: 400 }
       );
     }
@@ -85,7 +112,10 @@ export async function POST(request: NextRequest) {
       visitDate.toISOString().slice(0, 10) !== date
     ) {
       return NextResponse.json(
-        { message: "Please provide a valid first-contact date." },
+        {
+          success: false,
+          message: "Please provide a valid first-contact date.",
+        },
         { status: 400 }
       );
     }
@@ -97,6 +127,7 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json(
         {
+          success: false,
           message:
             "Registration is temporarily unavailable. Please try again later.",
         },
@@ -112,6 +143,7 @@ export async function POST(request: NextRequest) {
     if (existingFirstTimer) {
       return NextResponse.json(
         {
+          success: false,
           message:
             "Your details have already been submitted for this date.",
         },
@@ -129,8 +161,6 @@ export async function POST(request: NextRequest) {
       isInvited,
       invitee: isInvited ? invitee : undefined,
       visitDate,
-
-      // New registrations must never be marked as treated.
       status: "pending",
       treatedAt: null,
       treatedBy: null,
