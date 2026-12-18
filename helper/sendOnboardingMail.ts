@@ -1,22 +1,29 @@
-
 import { escapeHtml } from "@/utils/escapeHtml";
 import { sendEmailWithRetry } from "./emailLogic";
 
-export const sendOnboardingMail = async (
-  recipient: string,
-  loginUrl: string
-) => {
-  const safeRecipient = escapeHtml(recipient);
 
-  // Validate the login URL before placing it in the email.
+interface SendOnboardingMailOptions {
+  recipient: string;
+  firstName: string;
+  loginUrl: string;
+  password: string;
+}
+
+export const sendOnboardingMail = async ({
+  recipient,
+  firstName,
+  loginUrl,
+  password,
+}: SendOnboardingMailOptions) => {
   const parsedUrl = new URL(loginUrl);
 
   if (!["https:", "http:"].includes(parsedUrl.protocol)) {
     throw new Error("Invalid onboarding login URL.");
   }
-
+  const safeRecipient = escapeHtml(recipient);
+  const safeFirstName = escapeHtml(firstName);
+  const safePassword = escapeHtml(password);
   const safeLoginUrl = escapeHtml(parsedUrl.toString());
-
   const htmlContent = `
     <!DOCTYPE html>
     <html lang="en">
@@ -77,7 +84,7 @@ export const sendOnboardingMail = async (
             </h2>
 
             <p style="font-size: 15px; line-height: 1.8;">
-              Dear Administrator,
+              Dear ${safeFirstName},
             </p>
 
             <p style="font-size: 15px; line-height: 1.8;">
@@ -97,9 +104,82 @@ export const sendOnboardingMail = async (
             </p>
 
             <p style="font-size: 15px; line-height: 1.8;">
-              Your administrator account has been created. You can access
-              the church administration portal using the button below.
+              Your administrator account has been created successfully.
+              Below are your login credentials for accessing the church
+              administration portal.
             </p>
+
+            <div style="
+              margin: 25px 0;
+              padding: 22px;
+              background-color: #f4f6fb;
+              border: 1px solid #e1e7f0;
+              border-radius: 10px;
+            ">
+              <h3 style="
+                margin: 0 0 18px;
+                color: #010156;
+                font-size: 17px;
+              ">
+                Your Login Credentials
+              </h3>
+
+              <p style="
+                margin: 0 0 7px;
+                color: #64748b;
+                font-size: 12px;
+                font-weight: bold;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+              ">
+                Login Email
+              </p>
+
+              <p style="
+                margin: 0 0 18px;
+                color: #263247;
+                font-size: 15px;
+                font-weight: 600;
+                word-break: break-word;
+              ">
+                ${safeRecipient}
+              </p>
+
+              <p style="
+                margin: 0 0 7px;
+                color: #64748b;
+                font-size: 12px;
+                font-weight: bold;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+              ">
+                Temporary Password
+              </p>
+
+              <div style="
+                padding: 13px 15px;
+                background-color: #ffffff;
+                border: 1px solid #dce3ed;
+                border-radius: 6px;
+                color: #010156;
+                font-family: monospace;
+                font-size: 16px;
+                font-weight: bold;
+                word-break: break-all;
+              ">
+                ${safePassword}
+              </div>
+
+              <p style="
+                margin: 12px 0 0;
+                color: #64748b;
+                font-size: 12px;
+                line-height: 1.6;
+              ">
+                Please keep these credentials private and do not share
+                them with anyone.
+              </p>
+            </div>
 
             <div style="text-align: center; margin: 35px 0;">
               <a
@@ -121,10 +201,25 @@ export const sendOnboardingMail = async (
               </a>
             </div>
 
-            <p style="font-size: 14px; line-height: 1.8;">
-              For security, please keep your login credentials private
-              and never share your password with anyone.
-            </p>
+            <div style="
+              margin: 25px 0;
+              padding: 15px;
+              background-color: #fff8e6;
+              border-left: 4px solid #e5a000;
+              border-radius: 4px;
+            ">
+              <p style="
+                margin: 0;
+                color: #805b00;
+                font-size: 13px;
+                line-height: 1.7;
+              ">
+                <strong>Important security notice:</strong>
+                This is your temporary login password. Please change it
+                immediately after signing in, if the portal prompts you
+                to do so. Never share your password with anyone.
+              </p>
+            </div>
 
             <p style="font-size: 14px; line-height: 1.8;">
               If you have any difficulty accessing the portal, please

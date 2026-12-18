@@ -9,24 +9,14 @@ import { sendOnboardingMail } from "@/helper/sendOnboardingMail";
 export async function POST(req: NextRequest) {
   try {
     await dbConnect();
-
     const body = await req.json();
-
-    const fname =
-      typeof body.fname === "string" ? body.fname.trim() : "";
-
-    const lname =
-      typeof body.lname === "string" ? body.lname.trim() : "";
-
+    const fname = typeof body.fname === "string" ? body.fname.trim() : "";
+    const lname = typeof body.lname === "string" ? body.lname.trim() : "";
     const email =
       typeof body.email === "string"
         ? body.email.trim().toLowerCase()
         : "";
-
-    const password =
-      typeof body.password === "string" ? body.password : "";
-
-    // Validate required fields
+    const password = typeof body.password === "string" ? body.password : "";
     if (!fname || !lname || !email || !password) {
       return NextResponse.json(
         { success: false, error: "All fields are required." },
@@ -51,9 +41,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check duplicate email
     const existingUser = await User.findOne({ email });
-
     if (existingUser) {
       return NextResponse.json(
         {
@@ -64,13 +52,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check whether an administrator already exists
     const adminExists = await User.exists({
       role: "admin",
       isDeleted: false,
     });
-
-    // Only an existing administrator can create additional administrators
     if (adminExists) {
       const currentUser = await getCurrentUser();
 
@@ -85,10 +70,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
-
-    // Create administrator
     const newAdmin = await User.create({
       fname,
       lname,
@@ -97,18 +79,24 @@ export async function POST(req: NextRequest) {
       role: "admin",
     });
 
-    // Send onboarding email
     let emailSent = false;
 
     try {
       const appUrl = process.env.APP_URL;
       if (!appUrl) {
-        throw new Error("APP_URL environment variable is not configured.");
+        throw new Error(
+          "APP_URL environment variable is not configured."
+        );
       }
-      
+
       const loginUrl = new URL("/admin/login", appUrl).toString();
-      
-      await sendOnboardingMail(email, loginUrl);
+      await sendOnboardingMail({
+        recipient: email,
+        firstName: fname,
+        loginUrl,
+        password,
+      });
+
       emailSent = true;
     } catch (emailError) {
       console.error(
@@ -121,7 +109,7 @@ export async function POST(req: NextRequest) {
       {
         success: true,
         message: emailSent
-          ? "Administrator created successfully. Onboarding email sent."
+          ? "Administrator created successfully. Onboarding email with login credentials sent."
           : "Administrator created successfully, but the onboarding email could not be sent.",
         emailSent,
         admin: {
