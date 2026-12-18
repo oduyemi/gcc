@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export interface FirstContactFormData {
-  name: string;
+  firstName: string;
+  surname: string;
   address: string;
   postCode: string;
   mobileNumber: string;
@@ -19,6 +20,7 @@ export interface FirstContactFormData {
   invitedBy: string;
   date: string;
 }
+
 
 const sources = [
   "Friend or Family",
@@ -55,8 +57,10 @@ const labelStyles = `
   text-slate-700
 `;
 
+
 const initialFormData: FirstContactFormData = {
-  name: "",
+  firstName: "",
+  surname: "",
   address: "",
   postCode: "",
   mobileNumber: "",
@@ -66,6 +70,7 @@ const initialFormData: FirstContactFormData = {
   invitedBy: "",
   date: "",
 };
+
 
 export const FirstContactForm = () => {
   const [loading, setLoading] = useState(false);
@@ -99,6 +104,7 @@ export const FirstContactForm = () => {
     setError("");
   };
 
+  
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>
   ) => {
@@ -106,17 +112,39 @@ export const FirstContactForm = () => {
 
     if (loading) return;
 
+    const firstName = formData.firstName.trim();
+    const surname = formData.surname.trim();
+    const phone = formData.mobileNumber.trim();
+    const email = formData.email.trim().toLowerCase();
+    if (!phone && !email) {
+      setError(
+        "Please provide either your phone number or email address so we can contact you."
+      );
+      return;
+    }
+
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      setError("Please provide a valid email address.");
+      return;
+    }
+
+    if (!firstName || !surname) {
+      setError("Please provide both your first name and surname.");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
     try {
       const payload: FirstContactFormData = {
         ...formData,
-        name: formData.name.trim(),
+        firstName,
+        surname,
         address: formData.address.trim(),
         postCode: formData.postCode.trim(),
-        mobileNumber: formData.mobileNumber.trim(),
-        email: formData.email.trim().toLowerCase(),
+        mobileNumber: phone,
+        email,
         invitedBy:
           wasInvited === "yes"
             ? formData.invitedBy.trim()
@@ -141,10 +169,8 @@ export const FirstContactForm = () => {
         );
       }
 
-      // Clear the form and show the standalone success dialog.
       setFormData({ ...initialFormData });
       setSuccess(true);
-
     } catch (err) {
       console.error("First contact submission failed:", err);
 
@@ -286,25 +312,46 @@ export const FirstContactForm = () => {
                     <div className="grid gap-6 sm:grid-cols-2">
 
                       {/* Name */}
-                      <div className="sm:col-span-2">
-                        <Label htmlFor="name" className={labelStyles}>
-                          What should we call you?
-                          <span className="text-[#AF3800]"> *</span>
-                        </Label>
+                    <div>
+                      <Label htmlFor="firstName" className={labelStyles}>
+                        First name
+                        <span className="text-[#AF3800]"> *</span>
+                      </Label>
 
-                        <Input
-                          id="name"
-                          name="name"
-                          autoComplete="name"
-                          placeholder="Enter your full name"
-                          className={inputStyles}
-                          value={formData.name}
-                          onChange={(e) =>
-                            updateField("name", e.target.value)
-                          }
-                          required
-                        />
-                      </div>
+                      <Input
+                        id="firstName"
+                        name="firstName"
+                        autoComplete="given-name"
+                        placeholder="Enter your first name"
+                        className={inputStyles}
+                        value={formData.firstName}
+                        onChange={(e) =>
+                          updateField("firstName", e.target.value)
+                        }
+                        required
+                      />
+                    </div>
+
+                    {/* Surname */}
+                    <div>
+                      <Label htmlFor="surname" className={labelStyles}>
+                        Surname
+                        <span className="text-[#AF3800]"> *</span>
+                      </Label>
+
+                      <Input
+                        id="surname"
+                        name="surname"
+                        autoComplete="family-name"
+                        placeholder="Enter your surname"
+                        className={inputStyles}
+                        value={formData.surname}
+                        onChange={(e) =>
+                          updateField("surname", e.target.value)
+                        }
+                        required
+                      />
+                    </div>
 
                       {/* Address */}
                       <div className="sm:col-span-2">
@@ -358,21 +405,22 @@ export const FirstContactForm = () => {
                         />
                       </div>
 
-                      {/* Mobile */}
+                      {/* Mobile */}                      
                       <div>
                         <Label htmlFor="mobileNumber" className={labelStyles}>
-                          What's the best number to reach you?
-                          <span className="text-[#AF3800]"> *</span>
+                          Phone number
+                          {!formData.email.trim() && (
+                            <span className="text-[#AF3800]"> *</span>
+                          )}
+                          {formData.email.trim() && (
+                            <span className="ml-1 text-xs font-normal text-slate-400">
+                              (Optional)
+                            </span>
+                          )}
                         </Label>
 
                         <div className="relative">
-                          <Phone
-                            className="
-                              absolute left-4 top-1/2
-                              h-4 w-4 -translate-y-1/2
-                              text-slate-400
-                            "
-                          />
+                          <Phone className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
 
                           <Input
                             id="mobileNumber"
@@ -385,26 +433,27 @@ export const FirstContactForm = () => {
                             onChange={(e) =>
                               updateField("mobileNumber", e.target.value)
                             }
-                            required
+                            required={!formData.email.trim()}
                           />
                         </div>
                       </div>
 
                       {/* Email */}
-                      <div className="sm:col-span-2">
+                      <div>
                         <Label htmlFor="email" className={labelStyles}>
-                          Your email address
-                          <span className="text-[#AF3800]"> *</span>
+                          Email address
+                          {!formData.mobileNumber.trim() && (
+                            <span className="text-[#AF3800]"> *</span>
+                          )}
+                          {formData.mobileNumber.trim() && (
+                            <span className="ml-1 text-xs font-normal text-slate-400">
+                              (Optional)
+                            </span>
+                          )}
                         </Label>
 
                         <div className="relative">
-                          <Mail
-                            className="
-                              absolute left-4 top-1/2
-                              h-4 w-4 -translate-y-1/2
-                              text-slate-400
-                            "
-                          />
+                          <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
 
                           <Input
                             id="email"
@@ -417,10 +466,15 @@ export const FirstContactForm = () => {
                             onChange={(e) =>
                               updateField("email", e.target.value)
                             }
-                            required
+                            required={!formData.mobileNumber.trim()}
                           />
                         </div>
                       </div>
+
+                      <p className="sm:col-span-2 -mt-2 text-xs leading-5 text-slate-500">
+                        Please provide at least one contact method (phone number or
+                        email address) so our Follow-up Team can stay in touch.
+                      </p>
                     </div>
                   </div>
 

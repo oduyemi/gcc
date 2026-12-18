@@ -16,11 +16,12 @@ export type FirstTimerStatus = "pending" | "treated";
 
 export interface IFirstTimer extends Document {
   _id: Types.ObjectId;
-  fullname: string;
+  firstName: string;
+  surname: string;
   address: string;
   postcode: string;
-  email: string;
-  phone: string;
+  email?: string;
+  phone?: string;
   source: FirstTimerSource;
   isInvited: boolean;
   invitee?: string;
@@ -34,38 +35,48 @@ export interface IFirstTimer extends Document {
 
 const firstTimerSchema = new Schema<IFirstTimer>(
   {
-    fullname: {
+    firstName: {
       type: String,
       required: true,
       trim: true,
     },
+
+    surname: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
     address: {
       type: String,
       required: true,
       trim: true,
     },
+
     postcode: {
       type: String,
       required: true,
       trim: true,
       uppercase: true,
     },
+
     phone: {
       type: String,
-      required: true,
       trim: true,
+      default: undefined,
     },
+
     email: {
       type: String,
-      required: true,
-      index: true,
       lowercase: true,
       trim: true,
+      default: undefined,
       match: [
         /^\S+@\S+\.\S+$/,
         "Please use a valid email address",
       ],
     },
+
     source: {
       type: String,
       required: true,
@@ -81,11 +92,13 @@ const firstTimerSchema = new Schema<IFirstTimer>(
         "Other",
       ],
     },
+
     isInvited: {
       type: Boolean,
       required: true,
       default: false,
     },
+
     invitee: {
       type: String,
       trim: true,
@@ -93,19 +106,23 @@ const firstTimerSchema = new Schema<IFirstTimer>(
         return this.isInvited === true;
       },
     },
+
     visitDate: {
       type: Date,
       required: true,
     },
+
     status: {
       type: String,
       enum: ["pending", "treated"],
       default: "pending",
     },
+
     treatedAt: {
       type: Date,
       default: null,
     },
+
     treatedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",
@@ -117,11 +134,22 @@ const firstTimerSchema = new Schema<IFirstTimer>(
   }
 );
 
+// At least one contact method must be supplied.
+firstTimerSchema.pre("validate", function () {
+  const hasPhone = Boolean(this.phone?.trim());
+  const hasEmail = Boolean(this.email?.trim());
+
+  if (!hasPhone && !hasEmail) {
+    this.invalidate(
+      "phone",
+      "Please provide either a phone number or an email address."
+    );
+  }
+});
+
 /**
  * Development safeguard:
  * Next.js hot reload can retain an older compiled Mongoose model.
- * If that cached model is missing the audit fields, discard it
- * and compile a fresh model using the current schema.
  */
 const cachedFirstTimer = mongoose.models.FirstTimer as
   | mongoose.Model<IFirstTimer>
@@ -131,7 +159,14 @@ const cachedSchemaHasAuditFields =
   !!cachedFirstTimer?.schema.path("treatedAt") &&
   !!cachedFirstTimer?.schema.path("treatedBy");
 
-if (cachedFirstTimer && !cachedSchemaHasAuditFields) {
+const cachedSchemaHasNewNameFields =
+  !!cachedFirstTimer?.schema.path("firstName") &&
+  !!cachedFirstTimer?.schema.path("surname");
+
+if (
+  cachedFirstTimer &&
+  (!cachedSchemaHasAuditFields || !cachedSchemaHasNewNameFields)
+) {
   mongoose.deleteModel("FirstTimer");
 }
 

@@ -11,6 +11,9 @@ interface FirstTimerFiltersProps {
   onSearchChange: (value: string) => void;
 }
 
+
+
+
 const sourceOptions = [
   "Friend or Family",
   "Church Member",
@@ -63,7 +66,7 @@ export const FirstTimerFilters = ({
         {
           type: "input",
           value: search,
-          placeholder: "Search by name, email or phone...",
+          placeholder: "Search by name, email, phone or postcode...",
           onChange: onSearchChange,
           width: "md:w-80",
         },

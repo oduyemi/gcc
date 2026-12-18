@@ -2,7 +2,7 @@
 import dayjs from "dayjs";
 import { CheckCircle2, Eye, Trash2 } from "lucide-react";
 import { DataTable } from "@/components/admin/DataTable";
-import { FirstTimerEntry } from "@/types/firstTimer";
+import type { FirstTimerEntry } from "@/types/firstTimer";
 
 
 interface FirstTimerTableProps {
@@ -14,7 +14,27 @@ interface FirstTimerTableProps {
 }
 
 
-const sourceColor = (source: string) => {
+const getVisitorName = (entry: FirstTimerEntry): string => {
+  const splitName = [entry.firstName, entry.surname]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  return splitName || entry.fullname || "Unnamed Visitor";
+};
+
+const formatDate = (
+  value?: string | Date | null,
+  format = "DD MMM YYYY"
+): string => {
+  if (!value) return "—";
+
+  const date = dayjs(value);
+
+  return date.isValid() ? date.format(format) : "—";
+};
+
+const sourceColor = (source?: string) => {
   switch (source) {
     case "Friend or Family":
     case "Church Member":
@@ -54,21 +74,31 @@ export const FirstTimerTable = ({
       emptyMessage="No first-timer registrations found."
       columns={[
         {
-          key: "fullname",
+          key: "visitor",
           header: "Visitor",
           render: (entry) => (
             <div className="min-w-[170px]">
               <p className="font-semibold text-white">
-                {entry.fullname}
+                {getVisitorName(entry)}
               </p>
 
-              <p className="text-sm text-slate-400">
-                {entry.email}
-              </p>
+              {entry.email && (
+                <p className="break-all text-sm text-slate-400">
+                  {entry.email}
+                </p>
+              )}
 
-              <p className="text-xs text-slate-500">
-                {entry.phone}
-              </p>
+              {entry.phone && (
+                <p className="text-xs text-slate-500">
+                  {entry.phone}
+                </p>
+              )}
+
+              {!entry.email && !entry.phone && (
+                <p className="text-xs italic text-slate-500">
+                  No contact details provided
+                </p>
+              )}
             </div>
           ),
         },
@@ -81,7 +111,7 @@ export const FirstTimerTable = ({
                 entry.source
               )}`}
             >
-              {entry.source}
+              {entry.source || "Not specified"}
             </span>
           ),
         },
@@ -113,7 +143,7 @@ export const FirstTimerTable = ({
           header: "Visit Date",
           render: (entry) => (
             <p className="whitespace-nowrap text-slate-300">
-              {dayjs(entry.visitDate).format("DD MMM YYYY")}
+              {formatDate(entry.visitDate)}
             </p>
           ),
         },
@@ -136,9 +166,7 @@ export const FirstTimerTable = ({
 
               {entry.treatedAt && (
                 <p className="whitespace-nowrap text-xs text-slate-500">
-                  {dayjs(entry.treatedAt).format(
-                    "DD MMM • h:mm A"
-                  )}
+                  {formatDate(entry.treatedAt, "DD MMM • h:mm A")}
                 </p>
               )}
             </div>
@@ -147,12 +175,21 @@ export const FirstTimerTable = ({
         {
           key: "treatedBy",
           header: "Contacted By",
-          render: (entry) =>
-            entry.treatedBy ? (
+          render: (entry) => {
+            const staffName = entry.treatedBy
+              ? [
+                  entry.treatedBy.fname,
+                  entry.treatedBy.lname,
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+                  .trim()
+              : "";
+
+            return entry.treatedBy ? (
               <div className="min-w-[120px]">
                 <p className="font-medium text-white">
-                  {entry.treatedBy.fname}{" "}
-                  {entry.treatedBy.lname}
+                  {staffName || "Team member"}
                 </p>
 
                 <p className="text-xs capitalize text-slate-400">
@@ -163,18 +200,18 @@ export const FirstTimerTable = ({
               <span className="text-sm text-slate-500">
                 —
               </span>
-            ),
+            );
+          },
         },
         {
           key: "createdAt",
           header: "Submitted",
           render: (entry) => (
             <div className="whitespace-nowrap text-slate-400">
-              <p>
-                {dayjs(entry.createdAt).format("DD MMM YYYY")}
-              </p>
+              <p>{formatDate(entry.createdAt)}</p>
+
               <p className="text-xs">
-                {dayjs(entry.createdAt).format("h:mm A")}
+                {formatDate(entry.createdAt, "h:mm A")}
               </p>
             </div>
           ),

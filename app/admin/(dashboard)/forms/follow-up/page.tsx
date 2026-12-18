@@ -1,6 +1,15 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {RefreshCw, Users, ClipboardList, Download, FileSpreadsheet, Church, HeartHandshake, SearchX} from "lucide-react";
+import {
+  RefreshCw,
+  Users,
+  ClipboardList,
+  Download,
+  FileSpreadsheet,
+  Church,
+  HeartHandshake,
+  SearchX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FirstTimerEntry } from "@/types/firstTimer";
 import { FirstTimerStats } from "@/components/admin/follow-up/Stats";
@@ -9,15 +18,28 @@ import { FirstTimerTable } from "@/components/admin/follow-up/Table";
 import { FirstTimerViewDialog, FirstTimerTreatDialog, FirstTimerDeleteDialog } from "@/components/admin/follow-up/Dialogs";
 import { exportFirstTimersCsv } from "@/utils/exportFirstTimerstoCSV";
 
+function getVisitorName(entry: FirstTimerEntry) {
+  const splitName = [entry.firstName, entry.surname]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  return splitName || entry.fullname || "Unnamed Visitor";
+}
+
 export default function FollowUp() {
   const [entries, setEntries] = useState<FirstTimerEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+
   const [status, setStatus] = useState("");
   const [source, setSource] = useState("");
   const [search, setSearch] = useState("");
-  const [selectedEntry, setSelectedEntry] = useState<FirstTimerEntry | null>(null);
+
+  const [selectedEntry, setSelectedEntry] =
+    useState<FirstTimerEntry | null>(null);
+
   const [viewOpen, setViewOpen] = useState(false);
   const [treatOpen, setTreatOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -89,22 +111,33 @@ export default function FollowUp() {
   // Client-side filtering.
   const filteredEntries = useMemo(() => {
     const query = search.trim().toLowerCase();
+
     return entries.filter((entry) => {
       const matchesStatus = !status || entry.status === status;
       const matchesSource = !source || entry.source === source;
+
+      const searchableFields = [
+        getVisitorName(entry),
+        entry.firstName,
+        entry.surname,
+        entry.fullname,
+        entry.email,
+        entry.phone,
+        entry.postcode,
+        entry.postCode,
+      ];
+
       const matchesSearch =
         !query ||
-        (entry.fullname ?? "").toLowerCase().includes(query) ||
-        (entry.email ?? "").toLowerCase().includes(query) ||
-        (entry.phone ?? "").toLowerCase().includes(query);
+        searchableFields.some((value) =>
+          String(value ?? "").toLowerCase().includes(query)
+        );
 
       return matchesStatus && matchesSource && matchesSearch;
     });
   }, [entries, status, source, search]);
 
-  const hasActiveFilters = Boolean(
-    status || source || search.trim()
-  );
+  const hasActiveFilters = Boolean(status || source || search.trim());
 
   const clearFilters = () => {
     setStatus("");
@@ -159,8 +192,8 @@ export default function FollowUp() {
           </h1>
 
           <p className="mt-2 max-w-2xl text-sm text-slate-400">
-            Manage new visitor registrations, track follow-up
-            progress, and help every first-time visitor feel welcome.
+            Manage new visitor registrations, track follow-up progress, and
+            help every first-time visitor feel welcome.
           </p>
         </div>
 
@@ -174,7 +207,6 @@ export default function FollowUp() {
           >
             <Download size={16} className="mr-2" />
             Export All
-
             {entries.length > 0 && (
               <span className="ml-2 text-xs text-slate-400">
                 ({entries.length})
@@ -191,7 +223,6 @@ export default function FollowUp() {
           >
             <FileSpreadsheet size={16} className="mr-2" />
             Export Filtered
-
             {filteredEntries.length > 0 && (
               <span className="ml-2 text-xs">
                 ({filteredEntries.length})
@@ -216,6 +247,7 @@ export default function FollowUp() {
       </div>
 
       <FirstTimerStats entries={entries} loading={loading} />
+
       <div className="space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -246,9 +278,7 @@ export default function FollowUp() {
                 We couldn't refresh the visitor records.
               </p>
 
-              <p className="mt-1 text-sm text-red-400/80">
-                {error}
-              </p>
+              <p className="mt-1 text-sm text-red-400/80">{error}</p>
             </div>
 
             <Button
@@ -270,7 +300,7 @@ export default function FollowUp() {
         {loading && entries.length === 0 ? (
           <FirstTimerTable
             entries={[]}
-            loading={true}
+            loading
             onView={handleView}
             onTreat={handleTreat}
             onDelete={handleDelete}
@@ -286,9 +316,9 @@ export default function FollowUp() {
             </h3>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
-              We couldn't retrieve the visitor records right now.
-              Please try again in a moment. Your existing registrations
-              have not been affected.
+              We couldn't retrieve the visitor records right now. Please try
+              again in a moment. Your existing registrations have not been
+              affected.
             </p>
 
             <Button
@@ -316,10 +346,10 @@ export default function FollowUp() {
             </h3>
 
             <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-400">
-              There are no first-time visitor registrations yet.
-              When someone fills out the welcome form, their details
-              will appear here so the church can reach out, show care,
-              and help them feel at home in our community.
+              There are no first-time visitor registrations yet. When someone
+              fills out the welcome form, their details will appear here so
+              the church can reach out, show care, and help them feel at home
+              in our community.
             </p>
 
             <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs text-slate-400">
@@ -352,9 +382,9 @@ export default function FollowUp() {
             </h3>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
-              We couldn't find any visitors matching your current
-              search or filters. Try adjusting your search or clearing
-              the filters to see all registrations.
+              We couldn't find any visitors matching your current search or
+              filters. Try adjusting your search or clearing the filters to see
+              all registrations.
             </p>
 
             {hasActiveFilters && (

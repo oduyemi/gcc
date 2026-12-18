@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { dbConnect } from "@/utils/db";
 import FirstTimer, {
@@ -28,7 +27,8 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    const fullname = String(body.name ?? "").trim();
+    const firstName = String(body.firstName ?? "").trim();
+    const surname = String(body.surname ?? "").trim();
     const address = String(body.address ?? "").trim();
     const postcode = String(body.postCode ?? "").trim();
     const phone = String(body.mobileNumber ?? "").trim();
@@ -39,21 +39,37 @@ export async function POST(request: NextRequest) {
     const isInvited = invitationStatus === "yes";
     const invitee = String(body.invitedBy ?? "").trim();
 
+    // Required fields, excluding the alternative contact methods.
     if (
-      !fullname ||
+      !firstName ||
+      !surname ||
       !address ||
       !postcode ||
-      !phone ||
-      !email ||
       !sourceInput
     ) {
       return NextResponse.json(
-        { success: false, message: "Please provide all required fields." },
+        {
+          success: false,
+          message: "Please provide all required fields.",
+        },
         { status: 400 }
       );
     }
 
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    // At least one contact method is required.
+    if (!phone && !email) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Please provide either a phone number or an email address so we can contact you.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Validate email only when supplied.
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
       return NextResponse.json(
         {
           success: false,
@@ -63,16 +79,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate source.
     if (!isValidSource(sourceInput)) {
       return NextResponse.json(
-        { success: false, message: "Invalid referral source." },
+        {
+          success: false,
+          message: "Invalid referral source.",
+        },
         { status: 400 }
       );
     }
 
-    // TypeScript now knows source is FirstTimerSource.
     const source: FirstTimerSource = sourceInput;
 
+    // Validate invitation status.
     if (!["yes", "no"].includes(invitationStatus)) {
       return NextResponse.json(
         {
@@ -93,6 +113,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate date.
     const date = String(body.date ?? "").trim();
 
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -135,9 +156,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check for duplicate submissions using whichever contact
+    // method the visitor supplied, together with the visit date.
+    const contactConditions = [];
+
+    if (email) {
+      contactConditions.push({ email });
+    }
+
+    if (phone) {
+      contactConditions.push({ phone });
+    }
+
     const existingFirstTimer = await FirstTimer.findOne({
-      email,
       visitDate,
+      $or: contactConditions,
     });
 
     if (existingFirstTimer) {
@@ -152,11 +185,12 @@ export async function POST(request: NextRequest) {
     }
 
     const firstTimer = await FirstTimer.create({
-      fullname,
+      firstName,
+      surname,
       address,
       postcode,
-      phone,
-      email,
+      phone: phone || undefined,
+      email: email || undefined,
       source,
       isInvited,
       invitee: isInvited ? invitee : undefined,
@@ -171,11 +205,11 @@ export async function POST(request: NextRequest) {
     try {
       await sendFollowUpMailNotification(followUpEmail, {
         id: String(firstTimer._id),
-        fullname: firstTimer.fullname,
+        fullname: `${firstTimer.firstName} ${firstTimer.surname}`,
         address: firstTimer.address,
         postcode: firstTimer.postcode,
-        phone: firstTimer.phone,
-        email: firstTimer.email,
+        phone: firstTimer.phone || "",
+        email: firstTimer.email || "",
         source: firstTimer.source,
         isInvited: firstTimer.isInvited,
         invitee: firstTimer.invitee,
@@ -198,8 +232,10 @@ export async function POST(request: NextRequest) {
         notificationSent,
         firstTimer: {
           id: String(firstTimer._id),
-          fullname: firstTimer.fullname,
-          email: firstTimer.email,
+          firstName: firstTimer.firstName,
+          surname: firstTimer.surname,
+          email: firstTimer.email || "",
+          phone: firstTimer.phone || "",
           status: firstTimer.status,
           treatedAt: firstTimer.treatedAt,
           treatedBy: firstTimer.treatedBy,

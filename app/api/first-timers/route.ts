@@ -48,7 +48,9 @@ export async function GET(request: NextRequest) {
       const regex = new RegExp(escapedSearch, "i");
 
       filter.$or = [
-        { fullname: regex },
+        { firstName: regex },
+        { surname: regex },
+        { fullname: regex },     
         { email: regex },
         { phone: regex },
         { postcode: regex },
